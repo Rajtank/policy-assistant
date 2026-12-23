@@ -29,7 +29,22 @@ def chat(prompt, as_json=False):
 
 
 def web_search(query, n=5):
-    """Free DuckDuckGo search. Returns [{title, url, text}, ...]."""
+    """Tavily search. Returns [{title, url, text}, ...]."""
+    key = os.getenv("TAVILY_API_KEY")
+    if key:
+        try:
+            r = requests.post(
+                "https://api.tavily.com/search",
+                headers={"Authorization": f"Bearer {key}"},
+                json={"query": query, "max_results": n},
+                timeout=20,
+            )
+            r.raise_for_status()
+            return [{"title": x["title"], "url": x["url"], "text": x["content"]}
+                    for x in r.json()["results"]]
+        except Exception as error:
+            print("  Tavily search failed:", error)
+    # Backup: DuckDuckGo
     try:
         return [{"title": r["title"], "url": r["href"], "text": r["body"]}
                 for r in DDGS().text(query, max_results=n)]
